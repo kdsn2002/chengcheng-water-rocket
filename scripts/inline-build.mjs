@@ -15,20 +15,21 @@ if (!jsName) throw new Error("The Vite JavaScript bundle was not found.");
 if (!cssName) throw new Error("The Vite CSS bundle was not found.");
 
 const js = (await readFile(path.join(assetDir, jsName), "utf8"))
-  .replace(/<\/script/gi, "<\\/script");
+  .replace(/<\\/script/gi, "<\\\\/script");
 const css = await readFile(path.join(assetDir, cssName), "utf8");
 
 html = html.replace(
-  /\s*<script\b[^>]*src="[^"]+\.js"[^>]*>\s*<\/script>/i,
-  () => `\n    <script type="module">\n${js}\n    </script>`
+  /\\s*<script\\b[^>]*src="[^"]+\\.js"[^>]*>\\s*<\\/script>/i,
+  () => `\\n    <script type="module">\\n${js}\\n    </script>`
 );
+html = html.replace(/\\s*<link\\b(?=[^>]*\\brel=["']modulepreload["'])[^>]*>/gi, "");
 html = html.replace(
-  /\s*<link\b[^>]*href="[^"]+\.css"[^>]*>/i,
-  () => `\n    <style>\n${css}\n    </style>`
+  /\\s*<link\\b[^>]*href="[^"]+\\.css"[^>]*>/i,
+  () => `\\n    <style>\\n${css}\\n    </style>`
 );
 
-if (/\bsrc="[^"]+\.js"|\bhref="[^"]+\.css"/i.test(html)) {
-  throw new Error("The built page still references external asset files.");
+if (/<(?:script|link)\\b[^>]*(?:src|href)=["'][^"']*\\/assets\\/[^"']+["'][^>]*>/i.test(html)) {
+  throw new Error("The built page still references external bundle assets.");
 }
 
 await writeFile(path.join(distDir, "index.html"), html, "utf8");

@@ -91,8 +91,10 @@ export function stepWaterRocket(previous, dt, rocket) {
     : 0;
 
   const pitchRad = (previous.pitch * Math.PI) / 180;
+  // The second stage accelerates more strongly after the lower stage is discarded.
+  const stageMassFactor = 1 + stage * 0.35;
   const thrustAcceleration = depletedWater > 0
-    ? 60 * nozzleThrustFactor * Math.pow(depletedPressure / 5.5, 0.7) * Math.sqrt(depletedWater / 100)
+    ? 50 * nozzleThrustFactor * (depletedPressure / 5.5) * (depletedWater / 100) * stageMassFactor
     : 0;
 
   const vx = previous.horizontalSpeed;

@@ -5,3 +5,26 @@
 @media(max-width:1050px){.work-grid{grid-template-columns:230px minmax(0,1fr)}.flight-panel{grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.4fr;gap:12px;align-items:center}.flight-panel>div:first-child{grid-column:1/-1}.mission-card{margin:0}.flight-panel .launch-entry,.flight-panel .full{margin:0}.fine-print{display:none}}
 @media(max-width:700px){.home-top{height:64px;padding:0 18px}.brand{font-size:13px}.music{font-size:11px;padding:8px 11px}.home-copy{padding:17vh 24px 100px}.home-copy h1{font-size:50px}.home-copy p{font-size:13px}.home-actions{align-items:stretch;flex-direction:column;max-width:320px}.large{width:100%}.home-footer{padding:14px 18px;font-size:9px}.workshop{padding:0 10px 15px}.bar{height:66px;grid-template-columns:auto 1fr auto;gap:8px}.bar>div:nth-child(2){align-items:flex-start}.bar strong{font-size:13px}.bar-actions{gap:5px}.bar-actions button,.back{font-size:10px;padding:8px}.work-grid{display:flex;flex-direction:column}.parts-panel{order:2}.assembly{order:1}.flight-panel{order:3;display:block}.flight-panel .mission-card{margin:12px 0}.flight-panel .launch-entry,.flight-panel .full{margin-top:10px}.assembly{padding:12px}.assembly-head input{width:140px}.rocket-preview{height:300px;min-height:250px}.installed-list{max-height:90px;overflow:auto}.part-list{grid-template-columns:1fr 1fr}.part-card{padding:8px;gap:7px}.part-card small{font-size:9px}.part-card b{font-size:10px}.part-icon{width:28px;height:28px;font-size:16px}.launch-top{padding:0 12px;height:64px}.launch-top strong{font-size:12px}.launch-top .back{font-size:10px}.day-toggle{font-size:10px;padding:8px 10px}.launch-hud{top:78px;left:12px;width:210px;padding:12px}.metrics{padding:10px 0;gap:8px}.metrics b{font-size:21px}.launch-controls{right:12px;left:12px;bottom:34px;justify-content:space-between;flex-wrap:wrap}.direction{gap:6px;padding:6px}.direction small{font-size:9px}.direction button{width:30px;height:30px}.launch-now{padding:13px 15px;font-size:12px}.launch-caption{left:12px;bottom:9px;font-size:9px}.launch-screen{min-height:560px}}
 @media(max-width:380px){.home-copy h1{font-size:42px}.bar-actions .ghost{display:none}.launch-hud{width:190px}.metrics b{font-size:18px}}
+
+
+/* v0.1.2: expanded part library and flight instrumentation */
+.part-list{max-height:calc(100vh - 265px);overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#47627b transparent}
+.part-list::-webkit-scrollbar{width:6px}
+.part-list::-webkit-scrollbar-thumb{background:#47627b;border-radius:8px}
+.part-card{min-height:54px}
+.part-card .part-icon{flex:0 0 34px}
+.stage-line{display:flex;align-items:center;justify-content:space-between;margin-top:13px;padding:9px 10px;border:1px solid #ffffff20;border-radius:6px;background:#ffffff0a;font-size:11px;color:#9db4c9}
+.stage-line b{color:#d9f2ff;font-size:12px}
+.track.total i{background:linear-gradient(90deg,#73c9dc,#b7e9f2)}
+.recovery-status{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff18;color:#a8c7d7;font-size:11px}
+.warning-note{padding:9px 10px;border-left:2px solid #e5b45d;background:#e5b45d12;color:#e8c88c;font-size:10px;line-height:1.7}
+.assembly-bottom span:last-child{font-size:10px}
+.installed-part b{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.launch-hud .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.launch-hud .metrics b{font-size:22px}
+@media(max-width:700px){
+  .part-list{max-height:none;overflow:visible;padding-right:0}
+  .launch-hud{max-height:calc(100vh - 170px);overflow-y:auto}
+  .launch-hud .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .launch-hud .metrics div:last-child{grid-column:1/-1}
+}

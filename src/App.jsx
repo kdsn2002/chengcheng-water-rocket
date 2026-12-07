@@ -16,7 +16,11 @@ const PARTS = [
   { type: "flagCN", name: "中国国旗", group: "涂装", icon: "🇨🇳", note: "主题装饰" },
   { type: "chinaAerospace", name: "中国航天标识", group: "涂装", icon: "🚀", note: "航天主题徽标" }
 ];
-const makePart = type => ({ id: crypto.randomUUID(), type });
+const makeId = () => {
+  const secureId = globalThis.crypto?.randomUUID?.();
+  return secureId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
+const makePart = type => ({ id: makeId(), type });
 const freshRocket = () => ({
   name: "我的第一枚水火箭",
   parts: ["nozzleMedium", "bottleLarge", "connector", "bottleSmall", "stand", "flagCN", "chinaAerospace"].map(makePart)

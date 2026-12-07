@@ -7,7 +7,8 @@ export function startAmbientMusic() {
   const context = new AudioContextClass();
   const master = context.createGain();
   const compressor = context.createDynamicsCompressor();
-  master.gain.value = 0.0001;
+  master.gain.setValueAtTime(0.0001, context.currentTime);
+  master.gain.linearRampToValueAtTime(0.72, context.currentTime + 2.2);
   compressor.threshold.value = -20;
   compressor.knee.value = 18;
   compressor.ratio.value = 3;

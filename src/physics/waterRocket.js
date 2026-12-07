@@ -27,21 +27,31 @@ export const INITIAL_FLIGHT = {
 // This is a simplified educational model, not a real-world design calculator.
 export function getRocketFlightConfig(rocket) {
   const parts = rocket?.parts || [];
-  const bottles = parts.filter(part => part.type === "bottleSmall" || part.type === "bottleLarge");
-  const bottleCount = Math.max(1, bottles.length);
+  const bottleParts = parts.filter(part => part.type === "bottleSmall" || part.type === "bottleLarge");
+  const bottleTypes = bottleParts.length ? bottleParts.map(part => part.type) : ["bottleLarge"];
+  const bottleCount = bottleTypes.length;
   const separatorCount = parts.filter(part => part.type === "separator").length;
   const stageCount = Math.max(1, Math.min(bottleCount, separatorCount + 1));
-  const stageBottleCounts = Array.from({ length: stageCount }, (_, stage) => {
-    const end = Math.ceil((stage + 1) * bottleCount / stageCount);
-    const start = Math.ceil(stage * bottleCount / stageCount);
-    return Math.max(1, end - start);
+  const stageBottleCounts = Array(stageCount).fill(0);
+  const stageFuelUnits = Array(stageCount).fill(0);
+  bottleTypes.forEach((type, index) => {
+    const stage = Math.min(stageCount - 1, Math.floor(index * stageCount / bottleCount));
+    stageBottleCounts[stage] += 1;
+    stageFuelUnits[stage] += type === "bottleSmall" ? 0.72 : 1;
   });
+  const nozzleType = parts.find(part => part.type.startsWith("nozzle"))?.type || "nozzleMedium";
+  const nozzleFlowFactor = nozzleType === "nozzleSmall" ? 0.78 : nozzleType === "nozzleLarge" ? 1.24 : 1;
+  const nozzleThrustFactor = nozzleType === "nozzleSmall" ? 0.88 : nozzleType === "nozzleLarge" ? 1.12 : 1;
 
   return {
     bottleCount,
     separatorCount,
     stageCount,
     stageBottleCounts,
+    stageFuelUnits,
+    nozzleType,
+    nozzleFlowFactor,
+    nozzleThrustFactor,
     hasParachute: parts.some(part => part.type === "parachute")
   };
 }
@@ -53,6 +63,9 @@ export function createFlightState(rocket) {
     stage: 0,
     stageCount: config.stageCount,
     stageBottleCounts: config.stageBottleCounts,
+    stageFuelUnits: config.stageFuelUnits,
+    nozzleFlowFactor: config.nozzleFlowFactor,
+    nozzleThrustFactor: config.nozzleThrustFactor,
     hasParachute: config.hasParachute,
     water: 100,
     pressure: 5.5
@@ -65,11 +78,13 @@ export function stepWaterRocket(previous, dt, rocket) {
   const config = getRocketFlightConfig(rocket);
   const stageCount = previous.stageCount || config.stageCount;
   const stage = Math.min(previous.stage || 0, stageCount - 1);
-  const bottleCount = previous.stageBottleCounts?.[stage] || config.stageBottleCounts[stage] || 1;
+  const fuelUnits = previous.stageFuelUnits?.[stage] || config.stageFuelUnits[stage] || 1;
+  const nozzleFlowFactor = previous.nozzleFlowFactor || config.nozzleFlowFactor || 1;
+  const nozzleThrustFactor = previous.nozzleThrustFactor || config.nozzleThrustFactor || 1;
   const time = previous.time + dt;
 
-  // A two-litre-class bottle burns for roughly two seconds in this game model.
-  const waterDrainRate = 45 / bottleCount;
+  // Bottle size and nozzle size influence the simplified in-game burn profile.
+  const waterDrainRate = 45 * nozzleFlowFactor / fuelUnits;
   const depletedWater = Math.max(0, previous.water - dt * waterDrainRate);
   const depletedPressure = depletedWater > 0
     ? 5.5 * Math.pow(depletedWater / 100, 1.35)
@@ -77,7 +92,7 @@ export function stepWaterRocket(previous, dt, rocket) {
 
   const pitchRad = (previous.pitch * Math.PI) / 180;
   const thrustAcceleration = depletedWater > 0
-    ? 60 * Math.pow(depletedPressure / 5.5, 0.7) * Math.sqrt(depletedWater / 100)
+    ? 60 * nozzleThrustFactor * Math.pow(depletedPressure / 5.5, 0.7) * Math.sqrt(depletedWater / 100)
     : 0;
 
   const vx = previous.horizontalSpeed;
@@ -173,6 +188,9 @@ export function stepWaterRocket(previous, dt, rocket) {
     stage: nextStage,
     stageCount,
     stageBottleCounts: previous.stageBottleCounts || config.stageBottleCounts,
+    stageFuelUnits: previous.stageFuelUnits || config.stageFuelUnits,
+    nozzleFlowFactor: previous.nozzleFlowFactor || config.nozzleFlowFactor,
+    nozzleThrustFactor: previous.nozzleThrustFactor || config.nozzleThrustFactor,
     hasParachute: previous.hasParachute ?? config.hasParachute,
     parachuteDeployed,
     detachedStages: nextDetachedStages,

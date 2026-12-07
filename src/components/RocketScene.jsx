@@ -274,6 +274,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     }
     const standTop=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,8,32),standMetal);
     standTop.rotation.x=Math.PI/2; standTop.position.y=.94; stand.add(standTop);
+    stand.visible=mode==="launch"||hasStand;
     scene.add(stand);
 
     // Trees are 4–5 metres tall; bottle rockets are built at bottle scale.
@@ -341,7 +342,6 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.8})));
     }
 
-    const parts=rocketRef.current?.parts||[];
     const bottleParts=parts.filter(part=>isBottle(part.type));
     const bottleSpecs=bottleParts.length?bottleParts:[{type:"bottleLarge"}];
     const flightConfig=getRocketFlightConfig(rocketRef.current);
@@ -359,7 +359,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       const stageBottleEnd=Math.ceil((stageIndex+1)*bottleSpecs.length/stageCount);
       let localY=0;
       const nozzle=new THREE.Mesh(
-        new THREE.CylinderGeometry(.018,.027,.075,20),
+        new THREE.CylinderGeometry(nozzleRadius,nozzleRadius*1.35,.075,20),
         new THREE.MeshStandardMaterial({color:0xc3ccd2,metalness:.72,roughness:.28})
       );
       nozzle.position.y=.035; stageGroup.add(nozzle);
@@ -426,7 +426,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     );
     noseCollar.position.y=-.008; noseGroup.add(noseCollar);
     rocketGroup.add(noseGroup);
-    noseGroup.position.y=totalRocketHeight;
+    noseGroup.position.y=totalRocketHeight-.10;
 
     const markingParts=parts.filter(part=>isMarking(part.type)).slice(0,8);
     markingParts.forEach((part,index)=>{
@@ -451,7 +451,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
 
     const plumeGroup=new THREE.Group();
     const plumeCone=new THREE.Mesh(
-      new THREE.ConeGeometry(.055,.72,18,1,true),
+      new THREE.ConeGeometry(nozzleRadius*2.8,.72,18,1,true),
       new THREE.MeshBasicMaterial({color:0xb8f2ff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide})
     );
     plumeCone.rotation.z=Math.PI;
@@ -540,7 +540,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
           group.position.y=(stageOffsets[index]||0)-activeBaseOffset;
         }
       });
-      noseGroup.position.y=totalRocketHeight-activeBaseOffset;
+      noseGroup.position.y=totalRocketHeight-activeBaseOffset-.10;
       parachuteGroup.position.y=totalRocketHeight-activeBaseOffset+.5;
       parachuteGroup.visible=mode==="launch"&&!!currentFlight.parachuteDeployed;
 

@@ -1,28 +1,43 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo ERROR: Node.js 18 or newer was not found.
-  echo Install Node.js from https://nodejs.org/ and run this file again.
+
+if not exist "dist\index.html" (
+  echo The offline game file is not ready yet.
+  echo In GitHub Desktop, click Fetch origin, then Pull origin.
+  echo Wait for the repository update and run this file again.
   pause
   exit /b 1
 )
-if not exist "node_modules\.bin\vite.cmd" (
-  echo Installing or repairing project dependencies...
-  call npm install
-  if errorlevel 1 (
-    echo ERROR: npm install failed.
-    pause
-    exit /b 2
-  )
+
+echo Starting Chengcheng Water Rocket on this computer only...
+
+where py >nul 2>nul
+if not errorlevel 1 (
+  py -3 -c "import sys; assert sys.version_info >= (3,7)" >nul 2>nul
+  if not errorlevel 1 goto START_PY
 )
-if not exist "node_modules\.bin\vite.cmd" (
-  echo ERROR: Vite is still missing after npm install.
-  echo Please check the npm output above.
-  pause
-  exit /b 3
+
+where python >nul 2>nul
+if not errorlevel 1 (
+  python -c "import sys; assert sys.version_info >= (3,7)" >nul 2>nul
+  if not errorlevel 1 goto START_PYTHON
 )
-echo Starting Chengcheng Water Rocket Simulator...
-call npm run dev
-pause
+
+echo Python was not found. Opening the standalone offline HTML file.
+start "" "%~dp0dist\index.html"
+exit /b 0
+
+:START_PY
+start "Water Rocket Local Server" /min py -3 -m http.server 5173 --bind 127.0.0.1 --directory "%~dp0dist"
+goto OPEN_BROWSER
+
+:START_PYTHON
+start "Water Rocket Local Server" /min python -m http.server 5173 --bind 127.0.0.1 --directory "%~dp0dist"
+
+:OPEN_BROWSER
+timeout /t 2 /nobreak >nul
+start "" "http://127.0.0.1:5173/"
+echo.
+echo The game is running locally. No internet connection is used by the game.
+echo Keep the small local server window open while playing.

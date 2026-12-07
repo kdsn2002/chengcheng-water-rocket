@@ -85,6 +85,42 @@ function drawFlag(ctx, type, w, h) {
     case "flagEU":
       ctx.fillStyle="#003399";ctx.fillRect(0,0,w,h);ctx.fillStyle="#ffcc00";
       for(let i=0;i<12;i++){const a=-Math.PI/2+i*Math.PI/6;starPath(ctx,w/2+Math.cos(a)*h*.27,h/2+Math.sin(a)*h*.27,h*.055,h*.023);ctx.fill();}break;
+    case "flagIT": stripe(["#009246","#fff","#ce2b37"], false); break;
+    case "flagES":
+      stripe(["#aa151b","#f1bf00","#aa151b"]);
+      ctx.fillStyle="#aa151b";ctx.fillRect(w*.22,h*.36,w*.1,h*.28);ctx.fillStyle="#f1bf00";ctx.fillRect(w*.24,h*.39,w*.06,h*.22);break;
+    case "flagMX":
+      stripe(["#006847","#fff","#ce1126"],false);
+      ctx.fillStyle="#8b6b36";ctx.beginPath();ctx.arc(w/2,h/2,h*.07,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#286b42";ctx.lineWidth=5;ctx.beginPath();ctx.arc(w/2,h/2,h*.12,.2,Math.PI*1.8);ctx.stroke();break;
+    case "flagTR":
+      ctx.fillStyle="#e30a17";ctx.fillRect(0,0,w,h);ctx.fillStyle="#fff";
+      ctx.beginPath();ctx.arc(w*.42,h*.5,h*.27,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#e30a17";ctx.beginPath();ctx.arc(w*.49,h*.44,h*.21,0,Math.PI*2);ctx.fill();
+      starPath(ctx,w*.68,h*.5,h*.11,h*.045);ctx.fillStyle="#fff";ctx.fill();break;
+    case "flagCH":
+      ctx.fillStyle="#d52b1e";ctx.fillRect(0,0,w,h);ctx.fillStyle="#fff";
+      ctx.fillRect(w*.42,h*.22,w*.16,h*.56);ctx.fillRect(w*.25,h*.4,w*.5,h*.2);break;
+    case "flagUA": stripe(["#0057b7","#ffd700"]); break;
+    case "flagZA":
+      ctx.fillStyle="#de3831";ctx.fillRect(0,0,w,h/2);ctx.fillStyle="#002395";ctx.fillRect(0,h/2,w,h/2);
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(0,h*.12);ctx.lineTo(w*.58,h*.5);ctx.lineTo(0,h*.88);ctx.lineTo(0,h*.68);ctx.lineTo(w*.34,h*.5);ctx.lineTo(0,h*.32);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#007a4d";ctx.beginPath();ctx.moveTo(0,h*.24);ctx.lineTo(w*.48,h*.5);ctx.lineTo(0,h*.76);ctx.lineTo(0,h*.59);ctx.lineTo(w*.2,h*.5);ctx.lineTo(0,h*.41);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#ffb81c";ctx.beginPath();ctx.moveTo(0,h*.32);ctx.lineTo(w*.34,h*.5);ctx.lineTo(0,h*.68);ctx.lineTo(0,h*.58);ctx.lineTo(w*.16,h*.5);ctx.lineTo(0,h*.42);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(0,h*.4);ctx.lineTo(w*.19,h*.5);ctx.lineTo(0,h*.6);ctx.closePath();ctx.fill();break;
+    case "flagNZ":
+      ctx.fillStyle="#00247d";ctx.fillRect(0,0,w,h);drawUnionJack(ctx,0,0,w*.48,h*.53);
+      ctx.fillStyle="#cc142b";ctx.strokeStyle="#fff";[[.72,.27],[.86,.47],[.67,.72],[.88,.82]].forEach(([x,y])=>{starPath(ctx,w*x,h*y,h*.06,h*.025);ctx.fill();ctx.lineWidth=3;ctx.stroke();});break;
+    case "flagSE":
+      ctx.fillStyle="#006aa7";ctx.fillRect(0,0,w,h);ctx.fillStyle="#fecc00";ctx.fillRect(w*.31,0,w*.12,h);ctx.fillRect(0,h*.42,w,h*.16);break;
+    case "flagNO":
+      ctx.fillStyle="#ba0c2f";ctx.fillRect(0,0,w,h);ctx.fillStyle="#fff";ctx.fillRect(w*.28,0,w*.2,h);ctx.fillRect(0,h*.38,w,h*.24);ctx.fillStyle="#00205b";ctx.fillRect(w*.33,0,w*.1,h);ctx.fillRect(0,h*.43,w,h*.14);break;
+    case "flagNL": stripe(["#ae1c28","#fff","#21468b"]); break;
+    case "flagSG":
+      ctx.fillStyle="#ef3340";ctx.fillRect(0,0,w,h/2);ctx.fillStyle="#fff";ctx.fillRect(0,h/2,w,h/2);
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(w*.25,h*.25,h*.15,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#ef3340";ctx.beginPath();ctx.arc(w*.29,h*.22,h*.13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;starPath(ctx,w*.43+Math.cos(a)*h*.12,h*.25+Math.sin(a)*h*.12,h*.035,h*.014);ctx.fill();}break;
     default:
       ctx.fillStyle="#d8e4ee";ctx.fillRect(0,0,w,h);
   }

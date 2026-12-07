@@ -243,8 +243,8 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     root.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xdceeff,0x526b48,night?.48:1.3));
-    const sun = new THREE.DirectionalLight(night?0x9dbbff:0xfff0d6,night?.8:2.1);
+    scene.add(new THREE.HemisphereLight(0xdceeff,0x526b48,night ? 0.48 : 1.3));
+    const sun = new THREE.DirectionalLight(night?0x9dbbff:0xfff0d6,night ? 0.8 : 2.1);
     sun.position.set(-8,20,12); sun.castShadow=true; scene.add(sun);
 
     const ground = new THREE.Mesh(

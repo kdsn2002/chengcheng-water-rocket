@@ -8,8 +8,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist "node_modules" (
-  echo Installing project dependencies...
+if not exist "node_modules\.bin\vite.cmd" (
+  echo Installing or repairing project dependencies...
   call npm install
   if errorlevel 1 (
     echo ERROR: npm install failed.
@@ -17,6 +17,12 @@ if not exist "node_modules" (
     exit /b 2
   )
 )
+if not exist "node_modules\.bin\vite.cmd" (
+  echo ERROR: Vite is still missing after npm install.
+  echo Please check the npm output above.
+  pause
+  exit /b 3
+)
 echo Starting Chengcheng Water Rocket Simulator...
-call npm run dev -- --host 0.0.0.0
+call npm run dev
 pause

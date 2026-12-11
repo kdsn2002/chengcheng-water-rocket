@@ -65,6 +65,26 @@ test("a two-bottle science satellite can reach the 1 km game deployment altitude
   assert.ok(state.maxAltitude >= 1000, `maximum altitude was ${state.maxAltitude} m`);
 });
 
+test("deployed satellite remains at its orbit height and keeps scanning after rocket landing", () => {
+  const rocket = { parts: [{ type: "bottleLarge" }, { type: "satelliteScience" }] };
+  let state = {
+    ...createFlightState(rocket),
+    active: false,
+    altitude: 0,
+    verticalSpeed: 0,
+    water: 0,
+    satelliteDeployed: true,
+    satelliteOrbit: { altitude: 1000, elapsed: 4 },
+    satelliteData: { elapsed: 4, scanProgress: 20, solarPower: 80, temperature: -30, radiation: 12 }
+  };
+  for (let i = 0; i < 40; i++) {
+    state = stepWaterRocket(state, 0.05, rocket);
+  }
+  assert.equal(state.active, false);
+  assert.equal(state.satelliteOrbit.altitude, 1000);
+  assert.ok(state.satelliteData.scanProgress > 20);
+});
+
 test("satellite payload reduces game thrust but remains available in config", () => {
   const config = getRocketFlightConfig({
     parts: [{ type: "bottleLarge" }, { type: "satelliteEarthObservation" }]

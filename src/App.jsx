@@ -260,10 +260,12 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEY,JSON.stringify(saves)); },[saves]);
   useEffect(() => () => { if(musicStop.current)musicStop.current(); },[]);
   useEffect(() => {
-    if(!flight.active||flight.paused)return;
+    const scanComplete=(flight.satelliteData?.scanProgress||0)>=100;
+    const missionStillScanning=flight.satelliteDeployed&&!scanComplete;
+    if((!flight.active&&!missionStillScanning)||flight.paused)return;
     const timer=window.setInterval(()=>setFlight(current=>stepWaterRocket(current,.05,rocket)),50);
     return ()=>window.clearInterval(timer);
-  },[flight.active,flight.paused,rocket]);
+  },[flight.active,flight.paused,flight.satelliteDeployed,(flight.satelliteData?.scanProgress||0)>=100,rocket]);
 
   const orderedSaves = useMemo(()=>[...saves].sort((a,b)=>b.updatedAt-a.updatedAt),[saves]);
   const newGame = ()=>{setRocket(freshRocket());setFlight(INITIAL_FLIGHT);setScreen("workshop");};

@@ -19,6 +19,11 @@ const PARTS = [
   { type: "nozzleLarge", name: "大号喷嘴", group: "喷嘴", icon: "◉", note: "较宽水流" },
   { type: "stand", name: "火箭支架", group: "支架", icon: "⌁", note: "轻型地面发射架" },
   { type: "parachute", name: "回收降落伞", group: "回收系统", icon: "🪂", note: "到达最高点后自动打开" },
+  { type: "fairingParachute", name: "带回收伞的整流罩", group: "回收系统", icon: "🚀", note: "包覆卫星载荷；部署时打开并释放回收伞" },
+  { type: "boosterPair", name: "双侧可分离助推器", group: "助推器", icon: "🧨", note: "提供额外推力；燃料耗尽后自动抛离" },
+  { type: "satelliteEarthObservation", name: "地球观测卫星", group: "卫星载荷", icon: "🛰️", note: "分离后模拟地表成像与遥感数据" },
+  { type: "satelliteWeather", name: "气象卫星", group: "卫星载荷", icon: "🌦️", note: "分离后模拟云图与气象观测" },
+  { type: "satelliteScience", name: "空间科学卫星", group: "卫星载荷", icon: "🔭", note: "分离后模拟空间粒子与辐射探测" },
 
   { type: "flagCN", name: "中国国旗", group: "国旗", icon: "🇨🇳", note: "中国" },
   { type: "flagUS", name: "美国国旗", group: "国旗", icon: "🇺🇸", note: "美国" },
@@ -47,6 +52,14 @@ const PARTS = [
   { type: "flagSG", name: "新加坡国旗", group: "国旗", icon: "🇸🇬", note: "新加坡" },
 
   { type: "agencyCNSA", name: "中国国家航天局 CNSA", group: "航天机构", icon: "🚀", note: "中国航天主题徽章" },
+  { type: "agencyCASC", name: "中国航天科技集团 CASC", group: "航天机构", icon: "🇨🇳", note: "中国航天科技集团主题标志" },
+  { type: "liveryLongMarchWhite", name: "中国航天标准白色涂装", group: "涂装", icon: "🇨🇳", note: "全箭白色、蓝色环带、中国国旗与中国航天字样" },
+  { type: "liveryCZ4C", name: "长征四号丙 CZ-4C", group: "涂装", icon: "🚀", note: "白色箭体、蓝紫色级间环带与红色识别标记" },
+  { type: "liveryCZ5B", name: "长征五号乙 CZ-5B", group: "涂装", icon: "🚀", note: "白色芯级与双侧助推器、红色识别标记" },
+  { type: "liveryCZ6", name: "长征六号 CZ-6", group: "涂装", icon: "🚀", note: "细长白色箭体与蓝色环带" },
+  { type: "liveryCZ6A", name: "长征六号甲 CZ-6A", group: "涂装", icon: "🚀", note: "白色芯级与双侧助推器组合" },
+  { type: "liveryCZ7", name: "长征七号 CZ-7", group: "涂装", icon: "🚀", note: "白色芯级与四周助推器风格" },
+  { type: "liveryCZ7A", name: "长征七号甲 CZ-7A", group: "涂装", icon: "🚀", note: "白色三级箭体与多助推器风格" },
   { type: "agencyNASA", name: "美国 NASA", group: "航天机构", icon: "🛰️", note: "NASA 主题徽章" },
   { type: "agencyESA", name: "欧洲航天局 ESA", group: "航天机构", icon: "🌍", note: "ESA 主题徽章" },
   { type: "agencyJAXA", name: "日本宇宙航空研究开发机构", group: "航天机构", icon: "🛰️", note: "JAXA 主题徽章" },
@@ -62,7 +75,7 @@ const makeId = () => {
 const makePart = type => ({ id: makeId(), type });
 const freshRocket = () => ({
   name: "我的第一枚水火箭",
-  parts: ["nozzleMedium", "bottleLarge", "connector", "bottleSmall", "stand", "flagCN", "agencyCNSA"].map(makePart)
+  parts: ["nozzleMedium", "bottleLarge", "connector", "bottleSmall", "stand", "liveryLongMarchWhite", "flagCN", "agencyCNSA", "agencyCASC"].map(makePart)
 });
 const readSaves = () => {
   try {
@@ -144,12 +157,14 @@ function Workshop({ rocket, setRocket, onBack, onSave, onNew, onLaunch, onOpenSa
       <aside className="flight-panel panel">
         <div><small>MISSION CONTROL</small><h2>任务控制</h2></div>
         <div className="mission-card"><span className="mission-icon">🚀</span><b>{rocket.name || "未命名水火箭"}</b>
-          <p>完成组装后进入发射场。装有分离器和多个瓶体时，将启用多级飞行。</p>
+          <p>可组合多级箭体、双侧助推器和科学卫星。助推器燃料耗尽后自动分离；卫星达到游戏任务高度后可释放并采集模拟遥测。</p>
         </div>
         <div className="spec-row"><span>部件数量</span><b>{rocket.parts.length}</b></div>
         <div className="spec-row"><span>瓶体数量</span><b>{config.bottleCount}</b></div>
         <div className="spec-row"><span>有效级数</span><b>{config.stageCount} 级</b></div>
         <div className="spec-row"><span>降落伞</span><b>{config.hasParachute ? "已安装" : "未安装"}</b></div>
+        <div className="spec-row"><span>双侧助推器</span><b>{config.boosterCount ? "已安装" : "未安装"}</b></div>
+        <div className="spec-row"><span>卫星载荷</span><b>{config.satelliteType ? "已安装" : "未安装"}</b></div>
         {config.separatorCount > 0 && config.stageCount === 1 && <p className="warning-note">分离器需要至少两个瓶体才能形成多级火箭。</p>}
         <button className="launch-entry" onClick={onLaunch}>前往发射场 <span>↗</span></button>
         <button className="ghost full" onClick={onOpenSaves}>打开火箭档案库</button>
@@ -192,8 +207,18 @@ function Launch({ rocket, flight, setFlight, onBack, onStart, onRestart, night, 
       <div className="gauge"><div><span>压力</span><b>{flight.pressure.toFixed(2)} bar</b></div><div className="track"><i style={{width:pressure+"%"}} /></div></div>
       <div className="gauge"><div><span>本级剩余水量</span><b>{flight.water.toFixed(0)}%</b></div><div className="track water"><i style={{width:flight.water+"%"}} /></div></div>
       <div className="gauge"><div><span>全箭剩余燃料</span><b>{totalFuel.toFixed(0)}%</b></div><div className="track total"><i style={{width:totalFuel+"%"}} /></div></div>
+      {flight.boosterCount > 0 && <div className="gauge"><div><span>助推器剩余燃料</span><b>{(flight.boosterFuel || 0).toFixed(0)}%</b></div><div className="track total"><i style={{width:(flight.boosterFuel || 0)+"%"}} /></div></div>}
+      <div className="environment-status">{flight.altitude >= 1000 ? "✦ 近地空间（游戏场景）" : "☁ 大气层飞行"}</div>
       <div className="hud-status">{status}</div>
       <div className="recovery-status">{flight.hasParachute ? (flight.parachuteDeployed ? "🪂 降落伞已打开" : "🪂 降落伞待命") : "未安装降落伞"}</div>
+      {flight.satelliteDeployed && <div className="satellite-telemetry">
+        <b>🛰️ {flight.satelliteMissionName || "科学卫星"} · 已分离</b>
+        <span>任务：{flight.satelliteTask || "空间探测"}</span>
+        <span>太阳能供电：{Math.round(flight.satelliteData?.solarPower || 0)}%</span>
+        <span>探测进度：{Math.round(flight.satelliteData?.scanProgress || 0)}%</span>
+        <span>环境温度：{Math.round(flight.satelliteData?.temperature || 0)} ℃</span>
+        <small>模拟遥测数据 · 非真实测量</small>
+      </div>}
     </div>
     <div className="launch-controls">
       <div className="direction">

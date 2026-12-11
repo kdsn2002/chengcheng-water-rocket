@@ -269,6 +269,11 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const root = host.current;
     if (!root) return;
 
+    // These scene inputs are scoped to this effect and rebuilt when the part signature changes.
+    const parts = rocketRef.current?.parts || [];
+    const nozzleType = parts.find(part => part.type.startsWith("nozzle"))?.type || "nozzleMedium";
+    const nozzleRadius = nozzleType === "nozzleSmall" ? 0.014 : nozzleType === "nozzleLarge" ? 0.03 : 0.022;
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(night ? 0x071326 : 0x8bc9ed);
     scene.fog = new THREE.Fog(scene.background,24,115);

@@ -28,6 +28,7 @@ jobs:
       - name: Check local server Python syntax
         run: python -m py_compile scripts/local_server.py
       - run: npm install --no-audit --no-fund
+      - run: npm test
       - run: npm run build
       - name: Verify standalone page and startup diagnostics
         run: |
@@ -40,12 +41,18 @@ jobs:
           assert '游戏界面启动失败' in html, "React error boundary fallback is missing"
           assert '/assets/' not in html, "standalone page still references external build assets"
           scene = Path("src/components/RocketScene.jsx").read_text(encoding="utf-8")
+          app = Path("src/App.jsx").read_text(encoding="utf-8")
+          physics = Path("src/physics/waterRocket.js").read_text(encoding="utf-8")
           assert "const hasStand = " in scene, "RocketScene hasStand declaration is missing"
           assert "const parts = rocketRef.current?.parts || [];" in scene, "RocketScene parts declaration is missing"
           assert "const nozzleRadius = " in scene, "RocketScene nozzleRadius declaration is missing"
-          assert "bottleParts=parts.filter" in scene, "RocketScene bottle part usage is missing"
-          assert "markingParts=parts.filter" in scene, "RocketScene marking part usage is missing"
-          print("Standalone page, startup diagnostics, and RocketScene declarations verified.")
+          assert "createRocketLiveryTexture" in scene, "Chinese rocket livery renderer is missing"
+          assert "makeSatellite" in scene and "satelliteDeployed" in scene, "Satellite scene/deployment is missing"
+          assert "makeBooster" in scene and "detachedBoosterGroups" in scene, "Booster visual separation is missing"
+          assert "spaceFactor" in scene and "starField" in scene and "earth.visible" in scene, "Orbital environment transition is missing"
+          assert "fairingParachute" in app and "liveryCZ7A" in app, "Fairing or Chinese rocket livery parts are missing"
+          assert "boosterPair" in physics and "satelliteThreshold = 1000" in physics, "Booster or satellite flight logic is missing"
+          print("Standalone page, startup diagnostics, rocket scene, boosters and satellite checks verified.")
           PY
       - name: Commit the standalone offline game
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

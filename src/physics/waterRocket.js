@@ -28,6 +28,7 @@ export const INITIAL_FLIGHT = {
   satelliteMissionName: "",
   satelliteTask: "",
   satelliteDeployed: false,
+  satelliteOrbit: null,
   satelliteData: null,
   separationFlash: 0,
   lastEvent: ""
@@ -128,7 +129,8 @@ function advanceDetached(record, dt, extra = {}) {
 }
 
 export function stepWaterRocket(previous, dt, rocket) {
-  if (!previous.active || previous.paused) return previous;
+  const missionStillScanning = previous.satelliteDeployed && (previous.satelliteData?.scanProgress || 0) < 100;
+  if ((!previous.active && !missionStillScanning) || previous.paused) return previous;
 
   const config = getRocketFlightConfig(rocket);
   const stageCount = previous.stageCount || config.stageCount;
@@ -243,7 +245,11 @@ export function stepWaterRocket(previous, dt, rocket) {
     nextVy > 0
   );
   let satelliteData = previous.satelliteData;
+  let satelliteOrbit = previous.satelliteOrbit;
   if (satelliteDeployed) {
+    satelliteOrbit = satelliteOrbit
+      ? { ...satelliteOrbit, elapsed: satelliteOrbit.elapsed + dt }
+      : { altitude: Math.max(satelliteThreshold, altitude), elapsed: 0 };
     const elapsed = (satelliteData?.elapsed || 0) + dt;
     satelliteData = {
       elapsed,
@@ -296,6 +302,7 @@ export function stepWaterRocket(previous, dt, rocket) {
     satelliteMissionName: previous.satelliteMissionName || config.satelliteMissionName,
     satelliteTask: previous.satelliteTask || config.satelliteTask,
     satelliteDeployed,
+    satelliteOrbit,
     satelliteData,
     detachedStages: nextDetachedStages,
     separationFlash,

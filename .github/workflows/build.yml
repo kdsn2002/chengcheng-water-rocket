@@ -37,7 +37,7 @@ jobs:
           assert '<script type="module">' in html, "inline application script is missing"
           assert 'id="boot-status"' in html, "startup fallback is missing"
           assert '__showWaterRocketError' in html, "runtime error reporting is missing"
-          assert 'AppErrorBoundary' in html, "React error boundary is missing"
+          assert '游戏界面启动失败' in html, "React error boundary fallback is missing"
           assert '/assets/' not in html, "standalone page still references external build assets"
           print("Standalone page and startup diagnostics verified.")
           PY

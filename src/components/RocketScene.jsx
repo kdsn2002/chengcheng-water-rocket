@@ -263,6 +263,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
   rocketRef.current = rocket;
   flightRef.current = flight;
   const partSignature = (rocket?.parts || []).map(part => part.type).join("|");
+  const hasStand = (rocket?.parts || []).some(part => part.type === "stand");
 
   useEffect(() => {
     const root = host.current;

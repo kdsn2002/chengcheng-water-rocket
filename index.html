@@ -6,9 +6,43 @@
     <meta name="theme-color" content="#071a35" />
     <meta name="description" content="成成水火箭模拟器：设计、组装并发射自己的水火箭。" />
     <title>成成水火箭模拟器</title>
+    <style>
+      #boot-status {
+        position: fixed; z-index: 99999; inset: 16px 16px auto 16px;
+        max-width: 760px; margin: 0 auto; padding: 18px 20px;
+        border: 1px solid #54718e; border-radius: 10px;
+        background: #10263d; color: #eef6ff;
+        font: 14px/1.7 Arial, sans-serif; white-space: pre-wrap;
+        box-shadow: 0 12px 40px #0008;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-status" role="status">正在启动成成水火箭模拟器……如果这个提示一直不消失，页面会显示具体错误。</div>
+    </div>
+    <script>
+      (function () {
+        function showWaterRocketError(title, detail) {
+          var box = document.getElementById("boot-status");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "boot-status";
+            box.setAttribute("role", "alert");
+            document.body.appendChild(box);
+          }
+          box.textContent = title + (detail ? "\n\n" + String(detail) : "");
+        }
+        window.__showWaterRocketError = showWaterRocketError;
+        window.addEventListener("error", function (event) {
+          showWaterRocketError("游戏脚本发生错误", event.message || event.error || "未知脚本错误");
+        });
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event.reason && (event.reason.stack || event.reason.message) || event.reason;
+          showWaterRocketError("游戏异步操作发生错误", reason || "未知异步错误");
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -550,7 +550,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const birds=[];
     for(let i=0;i<7;i++){
       const bird=makeBird();
-      bird.group.position.set(-5.4+i*1.8,3.7+(i%3)*.42,2.5-(i%2)*.9);
+      bird.group.position.set(-3+i*1.0,3.35+(i%3)*.28,-1.2-(i%2)*.25);
       bird.group.scale.setScalar(1.45);
       scene.add(bird.group);
       birds.push({...bird,baseX:bird.group.position.x,baseY:bird.group.position.y,phase:i*1.7});

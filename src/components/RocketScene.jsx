@@ -649,7 +649,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         if(bottleIndex<stageBottleEnd-1){
           const connector=new THREE.Mesh(
             new THREE.CylinderGeometry(.047,.047,.035,24),
-            new THREE.MeshStandardMaterial({color:0x485968,metalness:.65,roughness:.3})
+            new THREE.MeshStandardMaterial({color:liveryType?0xf2f4f6:0x485968,metalness:.35,roughness:.3})
           );
           connector.position.y=localY+.005; stageGroup.add(connector);
           localY+=.035;
@@ -658,7 +658,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       if(stageIndex<stageCount-1){
         const separatorRing=new THREE.Mesh(
           new THREE.TorusGeometry(.058,.012,10,32),
-          new THREE.MeshStandardMaterial({color:0xf0b94f,metalness:.5,roughness:.28})
+          new THREE.MeshStandardMaterial({color:liveryType?0x244a88:0xf0b94f,metalness:.5,roughness:.28})
         );
         separatorRing.rotation.x=Math.PI/2;
         separatorRing.position.y=localY+.015;

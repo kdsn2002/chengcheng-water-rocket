@@ -223,7 +223,11 @@ function createRocketLiveryTexture(type) {
     ctx.fillStyle = "#c82d3b";
     for (let y = 250; y < 780; y += 104) ctx.fillRect(38, y, 18, 38);
   }
-  drawFlag(ctx, "flagCN", 112, 72);
+  ctx.save();
+  ctx.translate(200, 35);
+  ctx.scale(.35, .35);
+  drawFlag(ctx, "flagCN", 320, 200);
+  ctx.restore();
   ctx.strokeStyle = "#d3d9df";
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, 508, 1020);
@@ -902,8 +906,8 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         if(mode==="home")rocketGroup.rotation.y=Math.sin(t*.22)*.12;
         if(satelliteGroup){
           satelliteGroup.visible=true;
-          satelliteGroup.position.set(.36,totalRocketHeight*.48,.16);
-          satelliteGroup.userData.panels.forEach(panel=>{panel.group.scale.x=.22;});
+          satelliteGroup.position.set(.36,totalRocketHeight+.12,.16);
+          satelliteGroup.userData.panels.forEach(panel=>{panel.group.scale.x=.85;});
         }
         boosterEntries.forEach(entry=>{entry.group.visible=true;});
         detachedGroups.forEach(group=>{group.visible=false;});

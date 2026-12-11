@@ -833,7 +833,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         : altitude;
       const viewY=BASE_HEIGHT+viewAltitude;
       // The 1 km transition is a game-world visual boundary, not a real atmospheric boundary.
-      const spaceFactor=mode==="launch"?smoothStep(650,1650,viewAltitude):0;
+      const spaceFactor=mode==="launch"?smoothStep(450,1050,viewAltitude):0;
       const skyBase=night?nightSky:daySky;
       scene.background.copy(skyBase).lerp(spaceSky,spaceFactor);
       scene.fog.color.copy(scene.background);

@@ -25,8 +25,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check local server Python syntax
+        run: python -m py_compile scripts/local_server.py
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Verify standalone page and startup diagnostics
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("dist/index.html").read_text(encoding="utf-8")
+          assert '<script type="module">' in html, "inline application script is missing"
+          assert 'id="boot-status"' in html, "startup fallback is missing"
+          assert '__showWaterRocketError' in html, "runtime error reporting is missing"
+          assert 'AppErrorBoundary' in html, "React error boundary is missing"
+          assert '/assets/' not in html, "standalone page still references external build assets"
+          print("Standalone page and startup diagnostics verified.")
+          PY
       - name: Commit the standalone offline game
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

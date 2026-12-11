@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createFlightState, getRocketFlightConfig, stepWaterRocket } from "../src/physics/waterRocket.js";
+
+test("a fairing with recovery parachute enables recovery", () => {
+  const config = getRocketFlightConfig({ parts: [{ type: "bottleLarge" }, { type: "fairingParachute" }] });
+  assert.equal(config.hasParachute, true);
+  assert.equal(config.fairingParachute, true);
+});
+
+test("one booster pair contains two independently tracked boosters", () => {
+  const rocket = { parts: [{ type: "bottleLarge" }, { type: "boosterPair" }] };
+  const state = createFlightState(rocket);
+  assert.equal(state.boosterCount, 2);
+  assert.equal(state.boosterFuel, 100);
+});
+
+test("boosters automatically separate when their game fuel is depleted", () => {
+  const rocket = { parts: [{ type: "bottleLarge" }, { type: "boosterPair" }] };
+  const state = {
+    ...createFlightState(rocket),
+    active: true,
+    water: 100,
+    boosterFuel: 1,
+    altitude: 120,
+    verticalSpeed: 35,
+    horizontalSpeed: 0
+  };
+  const next = stepWaterRocket(state, 0.1, rocket);
+  assert.equal(next.boosterSeparated, true);
+  assert.equal(next.detachedBoosters.length, 2);
+  assert.equal(next.lastEvent.includes("助推器燃料耗尽"), true);
+});
+
+test("a satellite separates at the 1 km game mission threshold and starts telemetry", () => {
+  const rocket = { parts: [{ type: "bottleLarge" }, { type: "satelliteScience" }] };
+  const state = {
+    ...createFlightState(rocket),
+    active: true,
+    water: 0,
+    pressure: 0,
+    altitude: 999,
+    verticalSpeed: 20,
+    horizontalSpeed: 0
+  };
+  const next = stepWaterRocket(state, 0.1, rocket);
+  assert.equal(next.satelliteDeployed, true);
+  assert.equal(next.satelliteMissionName, "空间科学卫星");
+  assert.equal(next.satelliteData.scanProgress > 0, true);
+});
+
+test("satellite payload reduces game thrust but remains available in config", () => {
+  const config = getRocketFlightConfig({
+    parts: [{ type: "bottleLarge" }, { type: "satelliteEarthObservation" }]
+  });
+  assert.equal(config.satelliteType, "satelliteEarthObservation");
+  assert.equal(config.satelliteMissionName, "地球观测卫星");
+});

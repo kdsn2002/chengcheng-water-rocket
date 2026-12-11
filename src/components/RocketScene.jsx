@@ -224,7 +224,6 @@ function createRocketLiveryTexture(type) {
     for (let y = 250; y < 780; y += 104) ctx.fillRect(38, y, 18, 38);
   }
   drawFlag(ctx, "flagCN", 112, 72);
-  ctx.drawImage(canvas, 0, 0);
   ctx.strokeStyle = "#d3d9df";
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, 508, 1020);
@@ -696,7 +695,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const satelliteGroup=satelliteType ? makeSatellite(satelliteType) : null;
     if(satelliteGroup){
       rocketGroup.add(satelliteGroup);
-      satelliteGroup.position.set(mode==="workshop"?.36:0,mode==="workshop"?totalRocketHeight*.48:totalRocketHeight+.12,mode==="workshop"?.16:0);
+      satelliteGroup.position.set(mode === "workshop" ? .36 : 0,mode === "workshop" ? totalRocketHeight*.48 : totalRocketHeight+.12,mode === "workshop" ? .16 : 0);
     }
 
     const boosterEntries=[];
@@ -818,6 +817,27 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       const activeBaseOffset=stageOffsets[activeStage]||0;
       const altitude=mode==="launch"?(currentFlight.altitude||0):0;
       const rocketX=mode==="launch"?(currentFlight.distance||0):0;
+      const rocketY=BASE_HEIGHT+altitude;
+      // The 1 km transition is a game-world visual boundary, not a real atmospheric boundary.
+      const spaceFactor=mode==="launch"?smoothStep(650,1650,altitude):0;
+      const skyBase=night?nightSky:daySky;
+      scene.background.copy(skyBase).lerp(spaceSky,spaceFactor);
+      scene.fog.color.copy(scene.background);
+      scene.fog.near=spaceFactor>.08?180:60;
+      scene.fog.far=spaceFactor>.08?100000:280;
+      groundMaterial.opacity=1-spaceFactor;
+      ground.visible=spaceFactor<.995;
+      environmentObjects.forEach(object=>{object.visible=spaceFactor<.98;});
+      earth.visible=mode==="launch"&&spaceFactor>.12;
+      if(earth.visible){
+        const earthRadius=Math.max(900,altitude*1.2);
+        earth.scale.setScalar(earthRadius/2.2);
+        earth.position.set(rocketX-altitude*1.6,rocketY-altitude*1.3,-altitude*3.2);
+        earth.rotation.y=t*.025;
+      }
+      starField.position.set(rocketX,rocketY,0);
+      starMaterial.opacity=night?Math.max(.42,spaceFactor):spaceFactor;
+      starField.visible=night||spaceFactor>.04;
 
       stageGroups.forEach((group,index)=>{
         if(index<activeStage){
@@ -828,10 +848,11 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         }
       });
       noseGroup.position.y=totalRocketHeight-activeBaseOffset-.10;
+      noseGroup.visible=!hasFairing||mode!=="launch"||(!currentFlight.satelliteDeployed&&!currentFlight.parachuteDeployed);
       parachuteGroup.position.y=totalRocketHeight-activeBaseOffset+.5;
       parachuteGroup.visible=mode==="launch"&&!!currentFlight.parachuteDeployed;
 
-      rocketGroup.position.set(rocketX,BASE_HEIGHT+altitude,0);
+      rocketGroup.position.set(rocketX,rocketY,0);
       if(mode==="launch"){
         rocketGroup.rotation.set(0,0,-((currentFlight.pitch||0)*Math.PI/180));
         const detached=currentFlight.detachedStages||[];
@@ -843,15 +864,49 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
             group.rotation.set(record.elapsed*.22,0,record.elapsed*.75);
           }
         });
+        const detachedBoosters=currentFlight.detachedBoosters||[];
+        detachedBoosterGroups.forEach((group,index)=>{
+          const record=detachedBoosters.find(item=>item.boosterIndex===index);
+          group.visible=!!record;
+          if(record){
+            group.position.set(record.horizontalDistance+record.side*.15,BASE_HEIGHT+record.altitude,record.side*.12);
+            group.rotation.set(record.elapsed*.18,0,record.elapsed*.65*record.side);
+          }
+        });
+        boosterEntries.forEach(entry=>{entry.group.visible=!currentFlight.boosterSeparated;});
+        if(satelliteGroup){
+          if(currentFlight.satelliteDeployed&&!satelliteGroup.userData.detached){
+            scene.attach(satelliteGroup);
+            satelliteGroup.userData.detached=true;
+          }
+          if(satelliteGroup.userData.detached){
+            satelliteGroup.visible=true;
+            satelliteGroup.position.set(rocketX+.9+Math.sin(t*.22)*.18,rocketY+.55+Math.sin(t*.3)*.1,0);
+            satelliteGroup.rotation.set(t*.04,t*.12,t*.025);
+            satelliteGroup.userData.panels.forEach(panel=>{
+              panel.group.scale.x=THREE.MathUtils.lerp(panel.group.scale.x,1.25,.045);
+            });
+          }else{
+            satelliteGroup.position.y=totalRocketHeight-activeBaseOffset+.12;
+          }
+        }
       }else{
         rocketGroup.rotation.x=0;
         rocketGroup.rotation.z=0;
         if(mode==="home")rocketGroup.rotation.y=Math.sin(t*.22)*.12;
+        if(satelliteGroup){
+          satelliteGroup.visible=true;
+          satelliteGroup.position.set(.36,totalRocketHeight*.48,.16);
+          satelliteGroup.userData.panels.forEach(panel=>{panel.group.scale.x=.22;});
+        }
+        boosterEntries.forEach(entry=>{entry.group.visible=true;});
+        detachedGroups.forEach(group=>{group.visible=false;});
+        detachedBoosterGroups.forEach(group=>{group.visible=false;});
       }
 
-      const powered=mode==="launch"&&!!currentFlight.active&&currentFlight.water>0&&currentFlight.phase==="powered";
-      plumeGroup.visible=powered;
-      if(powered){
+      const waterPowered=mode==="launch"&&!!currentFlight.active&&currentFlight.water>0&&currentFlight.phase==="powered";
+      plumeGroup.visible=waterPowered;
+      if(waterPowered){
         const positions=plumeGeo.attributes.position.array;
         for(let i=0;i<90;i++){
           const phase=(t*2.8+i*.137)%1;
@@ -867,16 +922,15 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       birds.forEach(bird=>{
         bird.group.position.x=bird.baseX+Math.sin(t*.35+bird.phase)*1.3;
         bird.group.position.y=bird.baseY+Math.sin(t*.7+bird.phase)*.22;
-        bird.wings.forEach((wing,index)=>{wing.rotation.z=(index===0?1:-1)*Math.sin(t*8+bird.phase)*.36;});
+        bird.wings.forEach((wing,index)=>{wing.rotation.z=(index===0?1:-1)*Math.sin(t*8+bird.phase)*.48;});
       });
-      earth.rotation.y=t*.025;
 
       if(mode==="launch"){
-        camera.position.set(rocketX+3.7,BASE_HEIGHT+altitude+2.6,5.8);
-        camera.lookAt(rocketX,BASE_HEIGHT+altitude+.42,0);
+        camera.position.set(rocketX+3.7,rocketY+2.6,5.8);
+        camera.lookAt(rocketX,rocketY+.42,0);
       }else if(mode==="workshop"){
         camera.position.set(1.45,1.85,2.75);
-        camera.lookAt(0,1.48,0);
+        camera.lookAt(.08,1.35,0);
       }else{
         camera.position.set(4.7,3.2,7.8);
         camera.lookAt(0,1.35,0);

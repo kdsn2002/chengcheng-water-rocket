@@ -5,7 +5,11 @@ import { getRocketFlightConfig } from "../physics/waterRocket.js";
 const BASE_HEIGHT = 1.02;
 const SMALL_BOTTLE = "bottleSmall";
 const isBottle = type => type === "bottleSmall" || type === "bottleLarge";
-const isMarking = type => type.startsWith("flag") || type.startsWith("agency") || type === "chinaAerospace";
+const isMarking = type => type.startsWith("flag") || type.startsWith("agency") || type.startsWith("livery") || type === "chinaAerospace";
+const smoothStep = (edge0, edge1, value) => {
+  const x = THREE.MathUtils.clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return x * x * (3 - 2 * x);
+};
 
 function starPath(ctx, cx, cy, outer, inner, points = 5, rotation = -Math.PI / 2) {
   ctx.beginPath();
@@ -139,6 +143,7 @@ function createMarkingTexture(type) {
     const legacy = type === "chinaAerospace" ? "agencyCNSA" : type;
     const palette = {
       agencyCNSA: ["#073c78","#f4f8ff","CNSA"],
+      agencyCASC: ["#f5f8fc","#173d78","CASC"],
       agencyNASA: ["#0b3d91","#fff","NASA"],
       agencyESA: ["#063a78","#fff","ESA"],
       agencyJAXA: ["#f6f8fb","#173c76","JAXA"],
@@ -181,7 +186,158 @@ function createMarkingTexture(type) {
   return texture;
 }
 
-function createBottle(spec) {
+function createRocketLiveryTexture(type) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d");
+  const modelNames = {
+    liveryLongMarchWhite: "中国航天",
+    liveryCZ4C: "CZ-4C",
+    liveryCZ5B: "CZ-5B",
+    liveryCZ6: "CZ-6",
+    liveryCZ6A: "CZ-6A",
+    liveryCZ7: "CZ-7",
+    liveryCZ7A: "CZ-7A"
+  };
+  const blue = type === "liveryCZ4C" ? "#343b82" : "#183d83";
+  ctx.fillStyle = "#f7f8fa";
+  ctx.fillRect(0, 0, 512, 1024);
+  ctx.fillStyle = "#e8edf2";
+  ctx.fillRect(0, 0, 512, 18);
+  ctx.fillRect(0, 1006, 512, 18);
+  [112, 148, 840, 872].forEach((y, index) => {
+    ctx.fillStyle = index % 2 ? "#f4f6f8" : blue;
+    ctx.fillRect(0, y, 512, index % 2 ? 10 : 24);
+  });
+  if (type === "liveryCZ5B" || type === "liveryCZ6A" || type === "liveryCZ7" || type === "liveryCZ7A") {
+    ctx.fillStyle = "#d9e0e8";
+    ctx.fillRect(22, 180, 12, 650);
+    ctx.fillRect(478, 180, 12, 650);
+    ctx.fillStyle = "#c82d3b";
+    for (let y = 250; y < 780; y += 72) {
+      ctx.fillRect(42, y, 14, 34);
+      ctx.fillRect(456, y, 14, 34);
+    }
+  } else {
+    ctx.fillStyle = "#c82d3b";
+    for (let y = 250; y < 780; y += 104) ctx.fillRect(38, y, 18, 38);
+  }
+  drawFlag(ctx, "flagCN", 112, 72);
+  ctx.drawImage(canvas, 0, 0);
+  ctx.strokeStyle = "#d3d9df";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 1020);
+  ctx.fillStyle = "#183d83";
+  ctx.beginPath();
+  ctx.arc(256, 280, 48, 0, Math.PI * 2);
+  ctx.strokeStyle = "#183d83";
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(256, 238); ctx.lineTo(273, 280); ctx.lineTo(256, 322); ctx.lineTo(239, 280); ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.translate(256, 545);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#18356d";
+  ctx.font = "bold 42px 'Microsoft YaHei',Arial,sans-serif";
+  ctx.fillText("中国航天", 0, 0);
+  ctx.restore();
+  ctx.fillStyle = "#18356d";
+  ctx.textAlign = "center";
+  ctx.font = "bold 30px Arial";
+  ctx.fillText(modelNames[type] || "中国航天", 256, 930);
+  ctx.font = "bold 20px 'Microsoft YaHei',Arial,sans-serif";
+  ctx.fillText("中国航天科技集团", 256, 970);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function makeSatellite(type) {
+  const group = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xc5a45b, metalness: 0.72, roughness: 0.32 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xe8edf1, metalness: 0.28, roughness: 0.42 });
+  const solar = new THREE.MeshStandardMaterial({ color: 0x174b8b, metalness: 0.48, roughness: 0.3, side: THREE.DoubleSide });
+  const frame = new THREE.MeshStandardMaterial({ color: 0xc3cbd3, metalness: 0.72, roughness: 0.3 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.12, .15, .12), gold);
+  body.castShadow = true;
+  group.add(body);
+  const antenna = new THREE.Mesh(new THREE.ConeGeometry(.045, .09, 24, 1, true), white);
+  antenna.rotation.x = Math.PI / 2;
+  antenna.position.set(0, .015, .105);
+  group.add(antenna);
+  const panels = [];
+  for (const side of [-1, 1]) {
+    const panelGroup = new THREE.Group();
+    panelGroup.position.set(side * .065, 0, 0);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(.15, .12, .009), solar);
+    panel.position.x = side * .075;
+    panelGroup.add(panel);
+    for (let i = 0; i < 4; i++) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(.002, .12, .012), frame);
+      line.position.x = side * (.02 + i * .035);
+      panelGroup.add(line);
+    }
+    panelGroup.scale.x = .22;
+    group.add(panelGroup);
+    panels.push({ group: panelGroup, side });
+  }
+  if (type === "satelliteWeather") {
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(.065, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), white);
+    dish.position.y = .105;
+    dish.rotation.x = Math.PI;
+    group.add(dish);
+  } else if (type === "satelliteScience") {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .22, 8), frame);
+    mast.position.y = .16;
+    group.add(mast);
+    const sensor = new THREE.Mesh(new THREE.SphereGeometry(.035, 16, 12), new THREE.MeshStandardMaterial({ color: 0x70c7df, metalness: .35, roughness: .22 }));
+    sensor.position.y = .27;
+    group.add(sensor);
+  } else {
+    const camera = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .07, 16), white);
+    camera.rotation.x = Math.PI / 2;
+    camera.position.set(0, -.09, .02);
+    group.add(camera);
+  }
+  group.userData.panels = panels;
+  group.userData.type = type;
+  return group;
+}
+
+function makeBooster() {
+  const group = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: 0xf2f3f4, metalness: .16, roughness: .42 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x244b88, metalness: .18, roughness: .4 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x4a5661, metalness: .68, roughness: .3 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.028, .034, .62, 20), shell);
+  body.position.y = .34;
+  body.castShadow = true;
+  group.add(body);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(.028, .11, 20), shell);
+  cap.position.y = .705;
+  group.add(cap);
+  const upperBand = new THREE.Mesh(new THREE.CylinderGeometry(.029, .029, .018, 20), blue);
+  upperBand.position.y = .58;
+  group.add(upperBand);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(.018, .026, .07, 16), dark);
+  nozzle.position.y = .015;
+  group.add(nozzle);
+  for (let i = 0; i < 3; i++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(.008, .12, .075), blue);
+    const angle = i * Math.PI * 2 / 3;
+    fin.position.set(Math.sin(angle) * .04, .08, Math.cos(angle) * .04);
+    fin.rotation.y = angle;
+    group.add(fin);
+  }
+  return group;
+}
+
+function createBottle(spec, liveryType = null) {
   const small = spec.type === SMALL_BOTTLE;
   const radius = small ? 0.041 : 0.052;
   const bodyHeight = small ? 0.285 : 0.365;
@@ -193,8 +349,13 @@ function createBottle(spec) {
     [radius*.34,bodyHeight], [0,bodyHeight]
   ].map(([r,y]) => new THREE.Vector2(r,y));
   const group = new THREE.Group();
+  const liveryMap = liveryType ? createRocketLiveryTexture(liveryType) : null;
   const bottleMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x9ce5eb, transparent: true, opacity: 0.72, roughness: 0.18,
+    color: liveryType ? 0xffffff : 0x9ce5eb,
+    map: liveryMap,
+    transparent: !liveryType,
+    opacity: liveryType ? 1 : 0.72,
+    roughness: liveryType ? 0.34 : 0.18,
     metalness: 0.02, clearcoat: 0.8, clearcoatRoughness: 0.16
   });
   const body = new THREE.Mesh(new THREE.LatheGeometry(points,32),bottleMaterial);
@@ -239,20 +400,40 @@ function addRing(parent, y, radius, color = 0xbac8d1) {
 
 function makeBird() {
   const group = new THREE.Group();
-  const material = new THREE.LineBasicMaterial({color:0x243747,transparent:true,opacity:.82});
+  const feather = new THREE.MeshStandardMaterial({ color: 0x263746, roughness: .9 });
+  const belly = new THREE.MeshStandardMaterial({ color: 0xdce4e8, roughness: 1 });
+  const beakMat = new THREE.MeshStandardMaterial({ color: 0xd5a34a, roughness: .8 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.105, 14, 10), feather);
+  body.scale.set(1.45, .58, .62);
+  group.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.065, 12, 10), feather);
+  head.position.set(.13, .045, 0);
+  group.add(head);
+  const bellyPatch = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 8), belly);
+  bellyPatch.scale.set(1.05, .25, .58);
+  bellyPatch.position.set(0, -.025, .012);
+  group.add(bellyPatch);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(.025, .09, 8), beakMat);
+  beak.rotation.z = -Math.PI / 2;
+  beak.position.set(.23, .035, 0);
+  group.add(beak);
   const wings = [];
-  for (const side of [-1,1]) {
+  for (const side of [-1, 1]) {
     const wing = new THREE.Group();
-    const points = [
-      new THREE.Vector3(0,0,0),
-      new THREE.Vector3(side*.12,.075,0),
-      new THREE.Vector3(side*.25,.015,0)
-    ];
-    wing.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material));
+    wing.position.set(0, .025, side * .025);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(side * .18, .11);
+    shape.lineTo(side * .34, .025);
+    shape.lineTo(side * .12, -.045);
+    shape.closePath();
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), feather);
+    mesh.material.side = THREE.DoubleSide;
+    wing.add(mesh);
     group.add(wing);
     wings.push(wing);
   }
-  return {group,wings};
+  return { group, wings };
 }
 
 export default function RocketScene({ mode = "home", rocket, flight, night = false }) {

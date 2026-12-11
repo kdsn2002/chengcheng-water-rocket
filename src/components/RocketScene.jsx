@@ -454,11 +454,15 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const parts = rocketRef.current?.parts || [];
     const nozzleType = parts.find(part => part.type.startsWith("nozzle"))?.type || "nozzleMedium";
     const nozzleRadius = nozzleType === "nozzleSmall" ? 0.014 : nozzleType === "nozzleLarge" ? 0.03 : 0.022;
+    const liveryType = parts.find(part => part.type.startsWith("livery"))?.type || null;
+    const hasFairing = parts.some(part => part.type === "fairingParachute");
+    const satelliteType = parts.find(part => part.type.startsWith("satellite"))?.type || null;
+    const boosterPairCount = parts.filter(part => part.type === "boosterPair").length;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(night ? 0x071326 : 0x8bc9ed);
-    scene.fog = new THREE.Fog(scene.background,24,115);
-    const camera = new THREE.PerspectiveCamera(46,1,.05,1200);
+    scene.fog = new THREE.Fog(scene.background,60,280);
+    const camera = new THREE.PerspectiveCamera(46,1,.05,1000000);
     const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
     renderer.shadowMap.enabled = true;
@@ -470,10 +474,10 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const sun = new THREE.DirectionalLight(night?0x9dbbff:0xfff0d6,night ? 0.8 : 2.1);
     sun.position.set(-8,20,12); sun.castShadow=true; scene.add(sun);
 
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(160,160),
-      new THREE.MeshStandardMaterial({color:night?0x142b27:0x5b9850,roughness:1})
-    );
+    const groundMaterial = new THREE.MeshStandardMaterial({
+      color: night ? 0x142b27 : 0x5b9850, roughness: 1, transparent: true, opacity: 1
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(10000,10000),groundMaterial);
     ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
 
     const pad = new THREE.Mesh(
@@ -500,10 +504,11 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     stand.visible=mode==="launch"||hasStand;
     scene.add(stand);
 
-    // Trees are 4–5 metres tall; bottle rockets are built at bottle scale.
-    for(let i=0;i<18;i++){
+    const environmentObjects = [];
+    // A much wider launch region: nearby trees, distant woodland and a low mountain horizon.
+    for(let i=0;i<42;i++){
       const tree=new THREE.Group();
-      const trunkHeight=2.25+(i%3)*.25;
+      const trunkHeight=2.35+(i%4)*.22;
       const trunk=new THREE.Mesh(
         new THREE.CylinderGeometry(.09,.14,trunkHeight,9),
         new THREE.MeshStandardMaterial({color:0x76513a})
@@ -514,56 +519,82 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         new THREE.MeshStandardMaterial({color:i%2?0x347d4a:0x4c9656,roughness:1})
       );
       crown.position.y=trunkHeight+1.0; crown.castShadow=true; tree.add(crown);
-      const angle=i/18*Math.PI*2;
-      const radius=9+(i%5)*2.3;
+      const angle=i*2.399963;
+      const radius=22+(i%9)*10.5;
       tree.position.set(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
-      scene.add(tree);
+      scene.add(tree); environmentObjects.push(tree);
+    }
+    for(let i=0;i<24;i++){
+      const height=22+(i%5)*8;
+      const mountain=new THREE.Mesh(
+        new THREE.ConeGeometry(28+(i%4)*12,height,7),
+        new THREE.MeshStandardMaterial({color:i%2?0x657e79:0x748d85,roughness:1})
+      );
+      const angle=i/24*Math.PI*2;
+      const radius=230+(i%3)*55;
+      mountain.position.set(Math.cos(angle)*radius,height/2-2,Math.sin(angle)*radius);
+      scene.add(mountain); environmentObjects.push(mountain);
     }
 
     const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
     const clouds=[];
-    for(let i=0;i<9;i++){
+    for(let i=0;i<12;i++){
       const cloud=new THREE.Group();
-      for(let j=0;j<4;j++){
-        const puff=new THREE.Mesh(new THREE.SphereGeometry(.65+(j%2)*.18,14,10),cloudMat);
-        puff.position.set(j*.65,(j%2)*.18,0); cloud.add(puff);
+      for(let j=0;j<5;j++){
+        const puff=new THREE.Mesh(new THREE.SphereGeometry(.95+(j%2)*.24,14,10),cloudMat);
+        puff.position.set(j*.82,(j%2)*.2,0); cloud.add(puff);
       }
-      cloud.position.set(-23+i*5.8,10+(i%4)*1.6,-15-(i%3)*6);
-      scene.add(cloud); clouds.push(cloud);
+      cloud.position.set(-100+i*18,18+(i%4)*4,-55-(i%3)*18);
+      scene.add(cloud); clouds.push(cloud); environmentObjects.push(cloud);
     }
 
     const birds=[];
-    for(let i=0;i<5;i++){
+    for(let i=0;i<7;i++){
       const bird=makeBird();
-      bird.group.position.set(-10+i*4.2,6.5+(i%3)*1.2,-5-(i%2)*3);
+      bird.group.position.set(-5.4+i*1.8,3.7+(i%3)*.42,2.5-(i%2)*.9);
+      bird.group.scale.setScalar(1.45);
       scene.add(bird.group);
       birds.push({...bird,baseX:bird.group.position.x,baseY:bird.group.position.y,phase:i*1.7});
+      environmentObjects.push(bird.group);
     }
 
     const earth=new THREE.Group();
     const globe=new THREE.Mesh(
-      new THREE.SphereGeometry(2.2,32,24),
+      new THREE.SphereGeometry(2.2,48,32),
       new THREE.MeshStandardMaterial({color:0x236caa,roughness:.82})
     );
     earth.add(globe);
     const continentMat=new THREE.MeshStandardMaterial({color:0x58a36b,roughness:1});
-    const continent1=new THREE.Mesh(new THREE.SphereGeometry(2.22,18,12),continentMat);
+    const continent1=new THREE.Mesh(new THREE.SphereGeometry(2.22,24,16),continentMat);
     continent1.scale.set(.48,.22,.7); continent1.position.set(-.55,.62,.55); earth.add(continent1);
-    const continent2=new THREE.Mesh(new THREE.SphereGeometry(2.22,18,12),continentMat);
+    const continent2=new THREE.Mesh(new THREE.SphereGeometry(2.22,24,16),continentMat);
     continent2.scale.set(.25,.16,.42); continent2.position.set(.75,-.55,.35); earth.add(continent2);
-    earth.position.set(18,19,-55); scene.add(earth);
+    const atmosphere=new THREE.Mesh(
+      new THREE.SphereGeometry(2.28,40,28),
+      new THREE.MeshBasicMaterial({color:0x66b9ff,transparent:true,opacity:.12,side:THREE.BackSide,depthWrite:false})
+    );
+    earth.add(atmosphere);
+    earth.visible=false;
+    scene.add(earth);
 
-    if(night){
-      const starPositions=new Float32Array(420*3);
-      for(let i=0;i<420;i++){
-        starPositions[i*3]=(Math.random()-.5)*100;
-        starPositions[i*3+1]=8+Math.random()*55;
-        starPositions[i*3+2]=-35-Math.random()*65;
-      }
-      const starGeo=new THREE.BufferGeometry();
-      starGeo.setAttribute("position",new THREE.BufferAttribute(starPositions,3));
-      scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.8})));
+    const starPositions=new Float32Array(1600*3);
+    for(let i=0;i<1600;i++){
+      const theta=Math.random()*Math.PI*2;
+      const phi=Math.acos(2*Math.random()-1);
+      const radius=6500+Math.random()*1800;
+      starPositions[i*3]=radius*Math.sin(phi)*Math.cos(theta);
+      starPositions[i*3+1]=radius*Math.cos(phi);
+      starPositions[i*3+2]=radius*Math.sin(phi)*Math.sin(theta);
     }
+    const starGeo=new THREE.BufferGeometry();
+    starGeo.setAttribute("position",new THREE.BufferAttribute(starPositions,3));
+    const starMaterial=new THREE.PointsMaterial({color:0xffffff,size:18,transparent:true,opacity:0,depthWrite:false});
+    const starField=new THREE.Points(starGeo,starMaterial);
+    starField.visible=night;
+    scene.add(starField);
+    const daySky=new THREE.Color(0x8bc9ed);
+    const nightSky=new THREE.Color(0x071326);
+    const spaceSky=new THREE.Color(0x01040c);
 
     const bottleParts=parts.filter(part=>isBottle(part.type));
     const bottleSpecs=bottleParts.length?bottleParts:[{type:"bottleLarge"}];
@@ -595,7 +626,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       }
 
       for(let bottleIndex=stageBottleStart;bottleIndex<stageBottleEnd;bottleIndex++){
-        const bottle=createBottle(bottleSpecs[bottleIndex]);
+        const bottle=createBottle(bottleSpecs[bottleIndex],liveryType);
         bottle.group.position.y=localY;
         stageGroup.add(bottle.group);
         bottleMeshes.push({
@@ -637,21 +668,48 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     stageGroups.forEach(group=>rocketGroup.add(group));
 
     const noseGroup=new THREE.Group();
-    const noseRadius=.058;
-    const nose=new THREE.Mesh(
-      new THREE.ConeGeometry(noseRadius,.27,32),
-      new THREE.MeshStandardMaterial({color:0xf1f3f4,metalness:.08,roughness:.38})
-    );
-    nose.position.y=.125; nose.castShadow=true; noseGroup.add(nose);
-    const noseCollar=new THREE.Mesh(
-      new THREE.CylinderGeometry(noseRadius*.98,noseRadius*.98,.025,32),
-      new THREE.MeshStandardMaterial({color:0xd4dce1,metalness:.48,roughness:.3})
-    );
-    noseCollar.position.y=-.008; noseGroup.add(noseCollar);
+    if(hasFairing){
+      const fairingWhite=new THREE.MeshStandardMaterial({color:0xf4f6f8,metalness:.12,roughness:.34});
+      const fairingBand=new THREE.MeshStandardMaterial({color:0x1d3f83,metalness:.2,roughness:.32});
+      const fairingCone=new THREE.Mesh(new THREE.ConeGeometry(.115,.46,32),fairingWhite);
+      fairingCone.position.y=.23; fairingCone.castShadow=true; noseGroup.add(fairingCone);
+      const fairingBase=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.13,32),fairingWhite);
+      fairingBase.position.y=-.045; noseGroup.add(fairingBase);
+      const fairingRing=new THREE.Mesh(new THREE.CylinderGeometry(.118,.118,.018,32),fairingBand);
+      fairingRing.position.y=-.105; noseGroup.add(fairingRing);
+    }else{
+      const noseRadius=.058;
+      const nose=new THREE.Mesh(
+        new THREE.ConeGeometry(noseRadius,.27,32),
+        new THREE.MeshStandardMaterial({color:0xf1f3f4,metalness:.08,roughness:.38})
+      );
+      nose.position.y=.125; nose.castShadow=true; noseGroup.add(nose);
+      const noseCollar=new THREE.Mesh(
+        new THREE.CylinderGeometry(noseRadius*.98,noseRadius*.98,.025,32),
+        new THREE.MeshStandardMaterial({color:0xd4dce1,metalness:.48,roughness:.3})
+      );
+      noseCollar.position.y=-.008; noseGroup.add(noseCollar);
+    }
     rocketGroup.add(noseGroup);
     noseGroup.position.y=totalRocketHeight-.10;
 
-    const markingParts=parts.filter(part=>isMarking(part.type)).slice(0,8);
+    const satelliteGroup=satelliteType ? makeSatellite(satelliteType) : null;
+    if(satelliteGroup){
+      rocketGroup.add(satelliteGroup);
+      satelliteGroup.position.set(mode==="workshop"?.36:0,mode==="workshop"?totalRocketHeight*.48:totalRocketHeight+.12,mode==="workshop"?.16:0);
+    }
+
+    const boosterEntries=[];
+    for(let pair=0;pair<boosterPairCount;pair++){
+      for(const side of [-1,1]){
+        const booster=makeBooster();
+        booster.position.set(side*(.125+pair*.075),.015,0);
+        rocketGroup.add(booster);
+        boosterEntries.push({group:booster,side,index:pair*2+(side===1?1:0)});
+      }
+    }
+
+    const markingParts=parts.filter(part=>isMarking(part.type) && !part.type.startsWith("livery")).slice(0,8);
     markingParts.forEach((part,index)=>{
       const target=bottleMeshes[index%bottleMeshes.length];
       if(!target)return;
@@ -667,6 +725,12 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
     const detachedGroups=stageGroups.map(group=>{
       const copy=group.clone(true);
       copy.position.set(0,0,0);
+      copy.visible=false;
+      scene.add(copy);
+      return copy;
+    });
+    const detachedBoosterGroups=boosterEntries.map(entry=>{
+      const copy=entry.group.clone(true);
       copy.visible=false;
       scene.add(copy);
       return copy;

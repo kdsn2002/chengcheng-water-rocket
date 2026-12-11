@@ -97,7 +97,7 @@ function Home({ saves, onNew, onContinue, onOpenSaves, musicOn, onMusic }) {
       </button>
     </header>
     <section className="home-copy">
-      <div className="eyebrow">WATER ROCKET SIMULATOR · 0.1.2</div>
+      <div className="eyebrow">WATER ROCKET SIMULATOR · 0.2.0</div>
       <h1>设计、创造，<br /><em>然后发射。</em></h1>
       <p>从一只可乐瓶开始，亲手搭建属于自己的水火箭。<br />每一次设计，都值得被保存。</p>
       <div className="home-actions">

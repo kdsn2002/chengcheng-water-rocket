@@ -35,7 +35,13 @@ jobs:
           assert '__showWaterRocketError' in html, "runtime error reporting is missing"
           assert '游戏界面启动失败' in html, "React error boundary fallback is missing"
           assert '/assets/' not in html, "standalone page still references external build assets"
-          print("Standalone page and startup diagnostics verified.")
+          scene = Path("src/components/RocketScene.jsx").read_text(encoding="utf-8")
+          assert "const hasStand = " in scene, "RocketScene hasStand declaration is missing"
+          assert "const parts = rocketRef.current?.parts || [];" in scene, "RocketScene parts declaration is missing"
+          assert "const nozzleRadius = " in scene, "RocketScene nozzleRadius declaration is missing"
+          assert "bottleParts=parts.filter" in scene, "RocketScene bottle part usage is missing"
+          assert "markingParts=parts.filter" in scene, "RocketScene marking part usage is missing"
+          print("Standalone page, startup diagnostics, and RocketScene declarations verified.")
           PY
       - name: Commit the standalone offline game
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

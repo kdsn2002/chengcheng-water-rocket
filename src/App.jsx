@@ -217,6 +217,7 @@ function Launch({ rocket, flight, setFlight, onBack, onStart, onRestart, night, 
         <span>太阳能供电：{Math.round(flight.satelliteData?.solarPower || 0)}%</span>
         <span>探测进度：{Math.round(flight.satelliteData?.scanProgress || 0)}%</span>
         <span>环境温度：{Math.round(flight.satelliteData?.temperature || 0)} ℃</span>
+        <span>空间辐射：{Math.round(flight.satelliteData?.radiation || 0)} μSv/h</span>
         <small>模拟遥测数据 · 非真实测量</small>
       </div>}
     </div>

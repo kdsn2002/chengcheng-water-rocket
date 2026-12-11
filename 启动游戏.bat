@@ -10,7 +10,14 @@ if not exist "dist\index.html" (
   exit /b 1
 )
 
-echo Starting Chengcheng Water Rocket on this computer only...
+if not exist "scripts\local_server.py" (
+  echo The updated local server is missing.
+  echo Please click Fetch origin, then Pull origin in GitHub Desktop.
+  pause
+  exit /b 1
+)
+
+echo Starting Chengcheng Water Rocket with browser cache disabled...
 
 where py >nul 2>nul
 if not errorlevel 1 (
@@ -24,20 +31,19 @@ if not errorlevel 1 (
   if not errorlevel 1 goto START_PYTHON
 )
 
-echo Python was not found. Opening the standalone offline HTML file.
+echo Python 3.7 or newer was not found.
+echo Opening the standalone offline HTML file directly.
 start "" "%~dp0dist\index.html"
 exit /b 0
 
 :START_PY
-start "Water Rocket Local Server" /min py -3 -m http.server 5173 --bind 127.0.0.1 --directory "%~dp0dist"
-goto OPEN_BROWSER
+start "Water Rocket Local Server" /min py -3 "%~dp0scripts\local_server.py"
+goto END
 
 :START_PYTHON
-start "Water Rocket Local Server" /min python -m http.server 5173 --bind 127.0.0.1 --directory "%~dp0dist"
+start "Water Rocket Local Server" /min python "%~dp0scripts\local_server.py"
 
-:OPEN_BROWSER
-timeout /t 2 /nobreak >nul
-start "" "http://127.0.0.1:5173/"
+:END
 echo.
-echo The game is running locally. No internet connection is used by the game.
-echo Keep the small local server window open while playing.
+echo The game opens automatically in your browser.
+echo Keep the local server window open while playing.

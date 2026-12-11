@@ -844,7 +844,7 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       environmentObjects.forEach(object=>{object.visible=spaceFactor<.98;});
       earth.visible=mode==="launch"&&spaceFactor>.12;
       if(earth.visible){
-        const earthRadius=Math.max(900,viewAltitude*1.2);
+        const earthRadius=Math.max(1600,viewAltitude*2.2);
         earth.scale.setScalar(earthRadius/2.2);
         earth.position.set(rocketX-viewAltitude*1.6,viewY-viewAltitude*1.3,-viewAltitude*3.2);
         earth.rotation.y=t*.025;

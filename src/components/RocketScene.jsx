@@ -828,8 +828,12 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       const altitude=mode==="launch"?(currentFlight.altitude||0):0;
       const rocketX=mode==="launch"?(currentFlight.distance||0):0;
       const rocketY=BASE_HEIGHT+altitude;
+      const viewAltitude=mode==="launch"&&currentFlight.satelliteDeployed&&currentFlight.satelliteOrbit
+        ? currentFlight.satelliteOrbit.altitude
+        : altitude;
+      const viewY=BASE_HEIGHT+viewAltitude;
       // The 1 km transition is a game-world visual boundary, not a real atmospheric boundary.
-      const spaceFactor=mode==="launch"?smoothStep(650,1650,altitude):0;
+      const spaceFactor=mode==="launch"?smoothStep(650,1650,viewAltitude):0;
       const skyBase=night?nightSky:daySky;
       scene.background.copy(skyBase).lerp(spaceSky,spaceFactor);
       scene.fog.color.copy(scene.background);
@@ -840,12 +844,12 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       environmentObjects.forEach(object=>{object.visible=spaceFactor<.98;});
       earth.visible=mode==="launch"&&spaceFactor>.12;
       if(earth.visible){
-        const earthRadius=Math.max(900,altitude*1.2);
+        const earthRadius=Math.max(900,viewAltitude*1.2);
         earth.scale.setScalar(earthRadius/2.2);
-        earth.position.set(rocketX-altitude*1.6,rocketY-altitude*1.3,-altitude*3.2);
+        earth.position.set(rocketX-viewAltitude*1.6,viewY-viewAltitude*1.3,-viewAltitude*3.2);
         earth.rotation.y=t*.025;
       }
-      starField.position.set(rocketX,rocketY,0);
+      starField.position.set(rocketX,viewY,0);
       starMaterial.opacity=night?Math.max(.42,spaceFactor):spaceFactor;
       starField.visible=night||spaceFactor>.04;
 
@@ -891,7 +895,8 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
           }
           if(satelliteGroup.userData.detached){
             satelliteGroup.visible=true;
-            satelliteGroup.position.set(rocketX+.9+Math.sin(t*.22)*.18,rocketY+.55+Math.sin(t*.3)*.1,0);
+            const satelliteAltitude=currentFlight.satelliteOrbit?.altitude ?? altitude;
+            satelliteGroup.position.set(rocketX+.9+Math.sin(t*.22)*.18,BASE_HEIGHT+satelliteAltitude+.55+Math.sin(t*.3)*.1,0);
             satelliteGroup.rotation.set(t*.04,t*.12,t*.025);
             satelliteGroup.userData.panels.forEach(panel=>{
               panel.group.scale.x=THREE.MathUtils.lerp(panel.group.scale.x,1.25,.045);
@@ -936,8 +941,8 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
       });
 
       if(mode==="launch"){
-        camera.position.set(rocketX+3.7,rocketY+2.6,5.8);
-        camera.lookAt(rocketX,rocketY+.42,0);
+        camera.position.set(rocketX+3.7,viewY+2.6,5.8);
+        camera.lookAt(rocketX,viewY+.42,0);
       }else if(mode==="workshop"){
         camera.position.set(1.45,1.85,2.75);
         camera.lookAt(.08,1.35,0);

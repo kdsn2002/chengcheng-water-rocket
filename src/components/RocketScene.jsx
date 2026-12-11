@@ -616,12 +616,18 @@ export default function RocketScene({ mode = "home", rocket, flight, night = fal
         new THREE.MeshStandardMaterial({color:0xc3ccd2,metalness:.72,roughness:.28})
       );
       nozzle.position.y=.035; stageGroup.add(nozzle);
-      const finMaterial=new THREE.MeshStandardMaterial({color:0xe14b3f,metalness:.12,roughness:.45});
+      const finMaterial=new THREE.MeshStandardMaterial({color:liveryType?0xf2f4f6:0xe14b3f,metalness:.12,roughness:.45});
+      const finStripeMaterial=new THREE.MeshStandardMaterial({color:0x244a88,metalness:.16,roughness:.4});
       for(let fin=0;fin<3;fin++){
         const angle=fin*Math.PI*2/3;
         const finMesh=new THREE.Mesh(new THREE.BoxGeometry(.008,.12,.075),finMaterial);
         finMesh.position.set(Math.sin(angle)*.055,.12,Math.cos(angle)*.055);
         finMesh.rotation.y=angle; finMesh.rotation.z=-.12; stageGroup.add(finMesh);
+        if(liveryType){
+          const stripe=new THREE.Mesh(new THREE.BoxGeometry(.01,.018,.078),finStripeMaterial);
+          stripe.position.set(Math.sin(angle)*.056,.075,Math.cos(angle)*.056);
+          stripe.rotation.y=angle; stageGroup.add(stripe);
+        }
       }
 
       for(let bottleIndex=stageBottleStart;bottleIndex<stageBottleEnd;bottleIndex++){

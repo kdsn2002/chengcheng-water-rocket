@@ -49,6 +49,22 @@ test("a satellite separates at the 1 km game mission threshold and starts teleme
   assert.equal(next.satelliteData.scanProgress > 0, true);
 });
 
+test("a two-bottle science satellite can reach the 1 km game deployment altitude", () => {
+  const rocket = {
+    parts: [
+      { type: "bottleLarge" },
+      { type: "bottleSmall" },
+      { type: "satelliteScience" }
+    ]
+  };
+  let state = { ...createFlightState(rocket), active: true, phase: "powered" };
+  for (let i = 0; i < 3000 && state.active; i++) {
+    state = stepWaterRocket(state, 0.05, rocket);
+  }
+  assert.equal(state.satelliteDeployed, true);
+  assert.ok(state.maxAltitude >= 1000, `maximum altitude was ${state.maxAltitude} m`);
+});
+
 test("satellite payload reduces game thrust but remains available in config", () => {
   const config = getRocketFlightConfig({
     parts: [{ type: "bottleLarge" }, { type: "satelliteEarthObservation" }]

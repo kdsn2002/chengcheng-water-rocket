@@ -28,3 +28,15 @@
   .launch-hud .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   .launch-hud .metrics div:last-child{grid-column:1/-1}
 }
+
+
+/* v0.2.0: launch vehicle, satellite telemetry and orbital scene */
+.environment-status{margin-top:12px;padding:8px 10px;border:1px solid #ffffff20;border-radius:6px;background:#ffffff0a;color:#b7d9ed;font-size:10px}
+.satellite-telemetry{display:grid;gap:5px;margin-top:10px;padding:10px;border:1px solid #6fc6dc55;border-radius:7px;background:#0d2a40e8;color:#d9eff8;font-size:10px}
+.satellite-telemetry b{font-size:11px;color:#a8e6f0}
+.satellite-telemetry span{display:flex;justify-content:space-between;color:#b6cad9}
+.satellite-telemetry small{margin-top:3px;color:#789bb4;font-size:9px}
+@media(max-width:700px){
+  .satellite-telemetry{font-size:9px}
+  .satellite-telemetry b{font-size:10px}
+}
